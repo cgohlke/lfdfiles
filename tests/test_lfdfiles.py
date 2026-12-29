@@ -1,6 +1,6 @@
 # tests/test_lfdfiles.py
 
-# Copyright (c) 2012-2026, Christoph Gohlke
+# Copyright (c) 2012-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -27,11 +27,17 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Unittests for the lfdfiles package.
 
-:Version: 2026.10.15
+:Version: 2027.1.1
 
 """
+
+from __future__ import annotations
 
 import glob
 import itertools
@@ -104,7 +110,7 @@ TEMP.mkdir(exist_ok=True)
 
 
 @pytest.mark.skipif(__doc__ is None, reason='__doc__ is None')
-def test_version():
+def test_version() -> None:
     """Assert lfdfiles versions match docstrings."""
     ver = ':Version: ' + __version__
     assert __doc__ is not None
@@ -113,7 +119,7 @@ def test_version():
     assert ver in lfdfiles.__doc__
 
 
-def test_lfdfile_open():
+def test_lfdfile_open() -> None:
     """Test LfdFile.open()."""
     with LfdFile.open(DATA / 'flimfast.flif') as f:
         assert type(f) is FlimfastFlif
@@ -130,12 +136,12 @@ def test_lfdfile_open():
         LfdFile.open(DATA / 'flimfast.flif', registry=[])
 
 
-def test_lfdfileerror():
+def test_lfdfileerror() -> None:
     """Test LfdFileError is a ValueError subclass."""
     assert issubclass(LfdFileError, ValueError)
 
 
-def test_module_docstring_example():
+def test_module_docstring_example() -> None:
     """Test module-level docstring example."""
     data = numpy.arange(1000000).reshape((100, 100, 100)).astype('u1')
     bioradpic_write(TEMP / '_biorad.pic', data)
@@ -149,25 +155,25 @@ def test_module_docstring_example():
         f.totiff(TEMP / '_biorad.tif', compression='zlib')
 
 
-def test_lfdfile_flimfast():
+def test_lfdfile_flimfast() -> None:
     """Test LfdFile with flimfast.flif."""
     with LfdFile(DATA / 'flimfast.flif') as f:
         assert type(f) is FlimfastFlif
 
 
-def test_lfdfile_simfcs_ref():
+def test_lfdfile_simfcs_ref() -> None:
     """Test LfdFile with simfcs.ref."""
     with LfdFile(DATA / 'simfcs.ref', validate=False) as f:
         assert type(f) is SimfcsRef
 
 
-def test_lfdfile_simfcs_bin():
+def test_lfdfile_simfcs_bin() -> None:
     """Test LfdFile with simfcs.bin."""
     with LfdFile(DATA / 'simfcs.bin', shape=(-1, 256, 256), dtype='u2') as f:
         assert type(f) is SimfcsBin
 
 
-def test_lfdfile_properties():
+def test_lfdfile_properties() -> None:
     """Test LfdFile properties: filename, size, ndim, repr."""
     with SimfcsI64(DATA / 'simfcs1000.i64') as f:
         assert f.filename == str(DATA / 'simfcs1000.i64')
@@ -176,7 +182,7 @@ def test_lfdfile_properties():
         assert repr(f) == "<SimfcsI64 'simfcs1000.i64'>"
 
 
-def test_lfdfile_offset():
+def test_lfdfile_offset() -> None:
     """Test LfdFile _offset parameter shifts file read position."""
     prefix = b'\xff' * 16
     data = numpy.arange(256 * 256, dtype='<u2').reshape((256, 256))
@@ -197,19 +203,19 @@ def test_lfdfile_offset():
         assert_array_equal(f.asarray(), data)
 
 
-def test_lfdfile_filenotfounderror():
+def test_lfdfile_filenotfounderror() -> None:
     """Test LfdFile raises FileNotFoundError for a missing file."""
     with pytest.raises(FileNotFoundError):
         LfdFile('_nonexistent_xyz.flif')
 
 
-def test_lfdfile_validate():
+def test_lfdfile_validate() -> None:
     """Test LfdFile raises LfdFileError on filename pattern mismatch."""
     with pytest.raises(LfdFileError):
         SimfcsRef('wrong_extension.xyz')
 
 
-def test_lfdfilesequence():
+def test_lfdfilesequence() -> None:
     """Test LfdFileSequence."""
     ims = LfdFileSequence(
         DATA / 'gpint/v*.int',
@@ -222,37 +228,37 @@ def test_lfdfilesequence():
     ims.close()
 
 
-def test_rawpal_rgb():
+def test_rawpal_rgb() -> None:
     """Test RawPal with rgb.pal."""
     with RawPal(DATA / 'rgb.pal') as f:
         assert_array_equal(f.asarray()[100], [16, 255, 239])
 
 
-def test_rawpal_rgba():
+def test_rawpal_rgba() -> None:
     """Test RawPal with rgba.pal."""
     with RawPal(DATA / 'rgba.pal') as f:
         assert_array_equal(f.asarray()[100], [219, 253, 187, 255])
 
 
-def test_rawpal_rrggbb():
+def test_rawpal_rrggbb() -> None:
     """Test RawPal with rrggbb.pal."""
     with RawPal(DATA / 'rrggbb.pal') as f:
         assert_array_equal(f.asarray()[100], [182, 114, 91])
 
 
-def test_rawpal_rrggbbaa():
+def test_rawpal_rrggbbaa() -> None:
     """Test RawPal with rrggbbaa.pal."""
     with RawPal(DATA / 'rrggbbaa.pal') as f:
         assert_array_equal(f.asarray()[100], [182, 114, 91, 170])
 
 
-def test_rawpal_rrggbbaa_fortran():
+def test_rawpal_rrggbbaa_fortran() -> None:
     """Test RawPal with rrggbbaa.pal in Fortran order."""
     with RawPal(DATA / 'rrggbbaa.pal') as f:
         assert_array_equal(f.asarray(order='F')[100], [182, 114, 91, 170])
 
 
-def test_simfcsvpl_simfcs():
+def test_simfcsvpl_simfcs() -> None:
     """Test SimfcsVpl with simfcs.vpl."""
     with SimfcsVpl(DATA / 'simfcs.vpl') as f:
         data = f.asarray()
@@ -263,7 +269,7 @@ def test_simfcsvpl_simfcs():
         assert_array_equal(f.asarray()[0], data)
 
 
-def test_simfcsvpl_imobj():
+def test_simfcsvpl_imobj() -> None:
     """Test SimfcsVpl with imobj.vpl."""
     with SimfcsVpl(DATA / 'imobj.vpl') as f:
         data = f.asarray()
@@ -274,7 +280,7 @@ def test_simfcsvpl_imobj():
         assert_array_equal(f.asarray()[0], data)
 
 
-def test_simfcsvpp():
+def test_simfcsvpp() -> None:
     """Test SimfcsVpp."""
     with SimfcsVpp(DATA / 'simfcs.vpp') as f:
         data = f.asarray('nice.vpl')
@@ -285,14 +291,14 @@ def test_simfcsvpp():
         assert_array_equal(f.asarray()[35, 0], data)
 
 
-def test_simfcsjrn():
+def test_simfcsjrn() -> None:
     """Test SimfcsJrn."""
     with SimfcsJrn(DATA / 'simfcs.jrn', lower=True) as f:
         record: dict[str, object] = f[1]  # type: ignore[assignment]
         assert record['paramters for tracking']['samplimg frequency'] == 15625  # type: ignore[index]
 
 
-def test_simfcsjrn_raises():
+def test_simfcsjrn_raises() -> None:
     """Test SimfcsJrn raises ValueError for asarray and totiff."""
     with SimfcsJrn(DATA / 'simfcs.jrn') as f:
         with pytest.raises(ValueError, match='array data'):
@@ -301,7 +307,7 @@ def test_simfcsjrn_raises():
             f.totiff(TEMP / '_test_jrn.tif')
 
 
-def test_simfcsbin():
+def test_simfcsbin() -> None:
     """Test SimfcsBin."""
     with SimfcsBin(
         DATA / 'simfcs.bin', shape=(-1, 256, 256), dtype='uint16'
@@ -314,26 +320,26 @@ def test_simfcsbin():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsint_float():
+def test_simfcsint_float() -> None:
     """Test SimfcsInt with float data."""
     with SimfcsInt(DATA / 'simfcs2036.int') as f:
         assert f.asarray()[255, 255] == 3.0
 
 
-def test_simfcsint_uint():
+def test_simfcsint_uint() -> None:
     """Test SimfcsInt with uint data."""
     with SimfcsInt(DATA / 'simfcs1006.int') as f:
         assert f.asarray()[255, 255] == 9
 
 
-def test_simfcsintphsmod():
+def test_simfcsintphsmod() -> None:
     """Test SimfcsIntPhsMod."""
     with SimfcsIntPhsMod(DATA / 'simfcs_1000.phs') as f:
         result = f.asarray().mean((1, 2))
         assert_array_almost_equal(result, [5.717, 0, 0.0465], decimal=3)
 
 
-def test_simfcsfit():
+def test_simfcsfit() -> None:
     """Test SimfcsFit."""
     with SimfcsFit(DATA / 'simfcs.fit') as f:
         dc_ref = f.asarray()
@@ -345,7 +351,7 @@ def test_simfcsfit():
         assert_array_equal(f.asarray(), dc_ref)
 
 
-def test_simfcscyl():
+def test_simfcscyl() -> None:
     """Test SimfcsCyl."""
     with SimfcsCyl(DATA / 'simfcs.cyl') as f:
         data = f.asarray()
@@ -356,7 +362,7 @@ def test_simfcscyl():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsref():
+def test_simfcsref() -> None:
     """Test SimfcsRef."""
     with SimfcsRef(DATA / 'simfcs.ref') as f:
         data = f.asarray()
@@ -369,7 +375,7 @@ def test_simfcsref():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsbh():
+def test_simfcsbh() -> None:
     """Test SimfcsBh."""
     with SimfcsBh(DATA / 'simfcs.b&h') as f:
         data = f.asarray()
@@ -380,7 +386,7 @@ def test_simfcsbh():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsbhz():
+def test_simfcsbhz() -> None:
     """Test SimfcsBhz."""
     with SimfcsBhz(DATA / 'simfcs.bhz') as f:
         data = f.asarray()
@@ -391,7 +397,7 @@ def test_simfcsbhz():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsb64():
+def test_simfcsb64() -> None:
     """Test SimfcsB64."""
     with SimfcsB64(DATA / 'simfcs.b64') as f:
         data = f.asarray()
@@ -402,7 +408,7 @@ def test_simfcsb64():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsb64_write():
+def test_simfcsb64_write() -> None:
     """Test simfcsb64_write."""
     data = numpy.arange(5 * 256 * 256).reshape((5, 256, 256)).astype('int16')
     simfcsb64_write(TEMP / '_test.b64', data)
@@ -410,7 +416,7 @@ def test_simfcsb64_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsb64_write_errors():
+def test_simfcsb64_write_errors() -> None:
     """Test simfcsb64_write raises ValueError for invalid input."""
     with pytest.raises(ValueError, match='int16'):
         simfcsb64_write(
@@ -422,7 +428,7 @@ def test_simfcsb64_write_errors():
         )
 
 
-def test_simfcsi64():
+def test_simfcsi64() -> None:
     """Test SimfcsI64."""
     with SimfcsI64(DATA / 'simfcs1000.i64') as f:
         data = f.asarray()
@@ -433,7 +439,7 @@ def test_simfcsi64():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsi64_write():
+def test_simfcsi64_write() -> None:
     """Test simfcsi64_write."""
     data = numpy.arange(256 * 256).reshape((256, 256)).astype('f4')
     simfcsi64_write(TEMP / '_test.i64', data)
@@ -441,7 +447,7 @@ def test_simfcsi64_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsi64_write_errors():
+def test_simfcsi64_write_errors() -> None:
     """Test simfcsi64_write raises ValueError for invalid input."""
     with pytest.raises(ValueError, match='float32'):
         simfcsi64_write(
@@ -453,7 +459,7 @@ def test_simfcsi64_write_errors():
         )
 
 
-def test_simfcsz64():
+def test_simfcsz64() -> None:
     """Test SimfcsZ64."""
     with SimfcsZ64(DATA / 'simfcs.z64') as f:
         data = f.asarray()
@@ -464,7 +470,7 @@ def test_simfcsz64():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsz64_doubleheader():
+def test_simfcsz64_doubleheader() -> None:
     """Test SimfcsZ64 with doubleheader."""
     with SimfcsZ64(DATA / 'simfcs_allDC.z64', doubleheader=True) as f:
         data = f.asarray()
@@ -475,7 +481,7 @@ def test_simfcsz64_doubleheader():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsz64_write():
+def test_simfcsz64_write() -> None:
     """Test simfcsz64_write."""
     data = numpy.arange(5 * 256 * 256).reshape((5, 256, 256)).astype('f4')
     simfcsz64_write(TEMP / '_test.z64', data)
@@ -483,7 +489,7 @@ def test_simfcsz64_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsz64_write_errors():
+def test_simfcsz64_write_errors() -> None:
     """Test simfcsz64_write raises ValueError for invalid input."""
     with pytest.raises(ValueError, match='float32'):
         simfcsz64_write(
@@ -495,7 +501,7 @@ def test_simfcsz64_write_errors():
         )
 
 
-def test_simfcsr64():
+def test_simfcsr64() -> None:
     """Test SimfcsR64."""
     with SimfcsR64(DATA / 'simfcs.r64') as f:
         data = f.asarray()
@@ -508,7 +514,7 @@ def test_simfcsr64():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsr64_write():
+def test_simfcsr64_write() -> None:
     """Test simfcsr64_write."""
     data = numpy.arange(5 * 256 * 256).reshape((5, 256, 256)).astype('f4')
     simfcsr64_write(TEMP / '_test.r64', data)
@@ -516,7 +522,7 @@ def test_simfcsr64_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsgpseries():
+def test_simfcsgpseries() -> None:
     """Test SimfcsGpSeries."""
     ims = SimfcsGpSeries(DATA / 'gpint/v*.int')
     assert ims.axes == 'CI'
@@ -524,7 +530,7 @@ def test_simfcsgpseries():
     assert data.shape == (2, 135, 256, 256)
 
 
-def test_globalslif():
+def test_globalslif() -> None:
     """Test GlobalsLif."""
     with GlobalsLif(DATA / 'globals.lif') as f:
         assert len(f) == 43
@@ -532,21 +538,21 @@ def test_globalslif():
         assert f[42].asarray().shape == (5, 11)
 
 
-def test_globalslif_raises():
+def test_globalslif_raises() -> None:
     """Test GlobalsLif.totiff raises ValueError."""
     with GlobalsLif(DATA / 'globals.lif') as f:  # noqa: SIM117
         with pytest.raises(ValueError, match='image data'):
             f.totiff(TEMP / '_test_lif.tif')
 
 
-def test_globalsascii():
+def test_globalsascii() -> None:
     """Test GlobalsAscii."""
     with GlobalsAscii(DATA / 'FLOP.001') as f:
         assert f['experiment'] == 'LIFETIME'
         assert f.asarray().shape == (5, 20)
 
 
-def test_vistaifi():
+def test_vistaifi() -> None:
     """Test VistaIfi."""
     f = VistaIfi(DATA / 'vista.ifi')
     data = f.asarray()
@@ -559,7 +565,7 @@ def test_vistaifi():
         assert_array_equal(tif.asarray(), data)
 
 
-def test_vistaifli():
+def test_vistaifli() -> None:
     """Test VistaIfli."""
     f = VistaIfli(DATA / 'vista.ifli')
     data = f.asarray(memmap=True)
@@ -571,7 +577,7 @@ def test_vistaifli():
         assert_array_equal(tif.asarray()[0, 0], data[..., 0, 0])
 
 
-def test_vistatdflim_v1():
+def test_vistatdflim_v1() -> None:
     """Test VistaTdflim with version 1 file (uint16)."""
     with VistaTdflim(DATA / 'version1.iss-tdflim') as f:
         data = f.asarray()
@@ -600,7 +606,7 @@ def test_vistatdflim_v1():
         assert_array_equal(tif.asarray(), data)
 
 
-def test_vistatdflim_v2():
+def test_vistatdflim_v2() -> None:
     """Test VistaTdflim with version 2 file (uint32, with per-pixel footer)."""
     with VistaTdflim(DATA / 'version2.iss-tdflim') as f:
         data = f.asarray()
@@ -630,7 +636,7 @@ def test_vistatdflim_v2():
         assert_array_equal(tif.asarray(), data)
 
 
-def test_flimfastflif():
+def test_flimfastflif() -> None:
     """Test FlimfastFlif."""
     f = FlimfastFlif(DATA / 'flimfast.flif')
     data = f.asarray()
@@ -643,7 +649,7 @@ def test_flimfastflif():
         assert_array_equal(tif.asarray(), data)
 
 
-def test_flimagebin():
+def test_flimagebin() -> None:
     """Test FlimageBin."""
     with FlimageBin(DATA / 'flimage.int.bin') as f:
         data = f.asarray()
@@ -656,7 +662,7 @@ def test_flimagebin():
         assert_array_equal(f.asarray(), data)
 
 
-def test_flieout():
+def test_flieout() -> None:
     """Test FlieOut."""
     with FlieOut(DATA / 'off_flie.out') as f:
         data = f.asarray()
@@ -669,7 +675,7 @@ def test_flieout():
         assert_array_equal(f.asarray(), data)
 
 
-def test_fliezi16():
+def test_fliezi16() -> None:
     """Test FliezI16."""
     with FliezI16(DATA / 'fliez.i16') as f:
         data = f.asarray()
@@ -680,7 +686,7 @@ def test_fliezi16():
         assert_array_equal(f.asarray(), data)
 
 
-def test_fliezdb2():
+def test_fliezdb2() -> None:
     """Test FliezDb2."""
     with FliezDb2(DATA / 'fliez.db2') as f:
         data = f.asarray()
@@ -691,7 +697,7 @@ def test_fliezdb2():
         assert_array_equal(f.asarray(), data)
 
 
-def test_bioradpic():
+def test_bioradpic() -> None:
     """Test BioradPic."""
     with BioradPic(DATA / 'biorad.pic') as f:
         data = f.asarray()
@@ -702,7 +708,7 @@ def test_bioradpic():
         assert_array_equal(f.asarray(), data)
 
 
-def test_bioradpic_write():
+def test_bioradpic_write() -> None:
     """Test bioradpic_write."""
     data = numpy.arange(1000000).reshape((100, 100, 100)).astype('u1')
     bioradpic_write(TEMP / '_test.pic', data)
@@ -710,7 +716,7 @@ def test_bioradpic_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_ccp4map():
+def test_ccp4map() -> None:
     """Test Ccp4Map."""
     with Ccp4Map(DATA / 'ccp4.map') as f:
         data = f.asarray()
@@ -721,15 +727,45 @@ def test_ccp4map():
         assert_array_equal(f.asarray(), data)
 
 
-def test_ccp4map_write():
+def test_ccp4map_write() -> None:
     """Test ccp4map_write."""
-    data = numpy.arange(1000000).reshape((100, 100, 100)).astype('f4')
-    ccp4map_write(TEMP / '_test.ccp4', data)
+    float_data = numpy.arange(5 * 6 * 7).reshape((5, 6, 7)).astype('f4')
+    skew_matrix = numpy.arange(9, dtype='f4').reshape((3, 3))
+    skew_translation = numpy.array((1.0, 2.0, 3.0))
+    ccp4map_write(
+        TEMP / '_test.ccp4',
+        float_data,
+        skew_matrix=skew_matrix,
+        skew_translation=skew_translation,
+    )
     with Ccp4Map(TEMP / '_test.ccp4') as f:
-        assert_array_equal(f.asarray(), data)
+        assert_array_equal(f.asarray(), float_data)
+        assert f.version == 0
+        assert_array_equal(f.skew_matrix, skew_matrix)
+        assert_array_equal(f.skew_translation, skew_translation)
+
+    data = numpy.arange(5 * 6 * 7).reshape((5, 6, 7)).astype('>u2')
+    extended_header = b'metadata!'
+    for byteorder in ('<', '>'):
+        ccp4map_write(
+            TEMP / '_test.ccp4',
+            data,
+            origin=(1.25, -2.5, 3.75),
+            version=20141,
+            extended_header_type=b'TEST',
+            byteorder=byteorder,
+            symboltable=extended_header,
+        )
+        with Ccp4Map(TEMP / '_test.ccp4') as f:
+            assert_array_equal(f.asarray(), data)
+            assert f.dtype == numpy.dtype(byteorder + 'u2')
+            assert f.origin == (1.25, -2.5, 3.75)
+            assert f.version == 20141
+            assert f.extended_header_type == b'TEST'
+            assert f.extended_header == extended_header
 
 
-def test_vaa3draw():
+def test_vaa3draw() -> None:
     """Test Vaa3dRaw."""
     with Vaa3dRaw(DATA / 'vaa3d.v3draw') as f:
         data = f.asarray()
@@ -740,7 +776,7 @@ def test_vaa3draw():
         assert_array_equal(f.asarray(), data)
 
 
-def test_vaa3draw_write():
+def test_vaa3draw_write() -> None:
     """Test vaa3draw_write."""
     data = numpy.arange(1000000).reshape((10, 10, 100, 100)).astype('uint16')
     vaa3draw_write(TEMP / '_test.v3draw', data, byteorder='<')
@@ -748,7 +784,7 @@ def test_vaa3draw_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_vaa3draw_write_multit():
+def test_vaa3draw_write_multit() -> None:
     """Test vaa3draw_write with multiple time points writes separate files."""
     data = numpy.arange(2 * 3 * 4 * 4 * 4, dtype='uint8').reshape(
         (2, 3, 4, 4, 4)
@@ -760,7 +796,7 @@ def test_vaa3draw_write_multit():
         assert_array_equal(f.asarray(), data[1])
 
 
-def test_voxxmap():
+def test_voxxmap() -> None:
     """Test VoxxMap."""
     with VoxxMap(DATA / 'voxx.map') as f:
         data = f.asarray()
@@ -771,7 +807,7 @@ def test_voxxmap():
         assert_array_equal(f.asarray()[0], data)
 
 
-def test_voxxmap_write():
+def test_voxxmap_write() -> None:
     """Test voxxmap_write."""
     data = numpy.repeat(numpy.arange(256, dtype='uint8'), 4).reshape((-1, 4))
     voxxmap_write(TEMP / '_test_vox.map', data)
@@ -779,21 +815,21 @@ def test_voxxmap_write():
         assert_array_equal(f.asarray(), data)
 
 
-def test_convert2tiff():
+def test_convert2tiff() -> None:
     """Test convert2tiff."""
     output = pathlib.Path(str(DATA / 'flimfast.flif') + '.tif')
     convert2tiff(DATA / 'flimfast.flif', verbose=False)
     assert output.exists()
 
 
-def test_simfcsbin_autodetect():
+def test_simfcsbin_autodetect() -> None:
     """Test SimfcsBin auto-detects shape and dtype without hints."""
     with SimfcsBin(DATA / 'simfcs.bin') as f:
         assert f.shape == (752, 256, 256)
         assert f.dtype == numpy.dtype('uint16')
 
 
-def test_simfcsbin_validate_size_false():
+def test_simfcsbin_validate_size_false() -> None:
     """Test SimfcsBin opens file with extra bytes using validate_size=False."""
     data = numpy.arange(256 * 256, dtype='<u2').reshape((256, 256))
     with open(TEMP / '_test_extra.bin', 'wb') as fh:
@@ -809,7 +845,7 @@ def test_simfcsbin_validate_size_false():
         assert_array_equal(f.asarray(), data)
 
 
-def test_simfcsb64_carpet():
+def test_simfcsb64_carpet() -> None:
     """Test SimfcsB64 carpet mode (2D shape when 'carpet' in filename)."""
     import struct
 
@@ -825,7 +861,7 @@ def test_simfcsb64_carpet():
         assert f.asarray()[0, 0] == 42
 
 
-def test_simfcsb64_stream():
+def test_simfcsb64_stream() -> None:
     """Test SimfcsB64 stream mode (1D for non-integer number of images)."""
     import struct
 
@@ -841,7 +877,7 @@ def test_simfcsb64_stream():
         assert f.asarray()[100] == 7
 
 
-def test_simfcsintphsmod_components():
+def test_simfcsintphsmod_components() -> None:
     """Test SimfcsIntPhsMod components property."""
     with SimfcsIntPhsMod(DATA / 'simfcs_1000.phs') as f:
         assert len(f.components) == 3
@@ -849,7 +885,7 @@ def test_simfcsintphsmod_components():
         assert f.shape == (3, 256, 256)
 
 
-def test_totiff_autoname():
+def test_totiff_autoname() -> None:
     """Test LfdFile.totiff() with no filename uses auto-naming."""
     import os
 
@@ -861,7 +897,7 @@ def test_totiff_autoname():
     assert pathlib.Path(tif_path).exists()
 
 
-def test_simfcsfit_p_fit_errors():
+def test_simfcsfit_p_fit_errors() -> None:
     """Test SimfcsFit.p_fit raises ValueError for out-of-range size."""
     with SimfcsFit(DATA / 'simfcs.fit') as f:
         with pytest.raises(ValueError, match='size out of range'):
@@ -870,7 +906,7 @@ def test_simfcsfit_p_fit_errors():
             f.p_fit(size=33)
 
 
-def test_ccp4map_memmap():
+def test_ccp4map_memmap() -> None:
     """Test Ccp4Map.asarray with memmap=True returns correct data."""
     with Ccp4Map(DATA / 'ccp4.map') as f:
         data = f.asarray(memmap=True)
@@ -879,12 +915,12 @@ def test_ccp4map_memmap():
         assert isinstance(data, numpy.memmap)
 
 
-def test_determine_shape():
+def test_determine_shape() -> None:
     """Test determine_shape."""
     assert determine_shape((-1, 2, 2), 'uint16', 16) == (2, 2, 2)
 
 
-def test_stripnull():
+def test_stripnull() -> None:
     """Test stripnull."""
     assert stripnull(b'bytes\x00\x00b') == b'bytes'
 
@@ -898,7 +934,7 @@ def test_stripnull():
         )
     ),
 )
-def test_glob(filename):
+def test_glob(filename: str) -> None:
     """Test read all LFD files."""
     filename = str(DATA / filename)
     if 'defective' in filename:
@@ -918,6 +954,3 @@ if __name__ == '__main__':
     argv.append('--cov=lfdfiles')
     argv.append('--verbose')
     sys.exit(pytest.main(argv))
-
-# mypy: allow-untyped-defs, allow-untyped-calls
-# mypy: disable-error-code="arg-type"
