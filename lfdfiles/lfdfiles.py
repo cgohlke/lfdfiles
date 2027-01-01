@@ -1,6 +1,6 @@
 # lfdfiles.py
 
-# Copyright (c) 2012-2026, Christoph Gohlke
+# Copyright (c) 2012-2027, Christoph Gohlke
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -29,6 +29,10 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# Any code or documentation derived from this source or its documentation,
+# including ports, translations, and reimplementations, whether produced by
+# humans or AI, MUST retain the above copyright notice and the license text.
+
 """Laboratory for Fluorescence Dynamics (LFD) file formats.
 
 Lfdfiles is a Python library and console script for reading, writing,
@@ -47,7 +51,7 @@ Supported formats include:
 
 :Author: `Christoph Gohlke <https://www.cgohlke.com>`_
 :License: BSD-3-Clause
-:Version: 2026.10.15
+:Version: 2027.1.1
 :DOI: `10.5281/zenodo.8384166 <https://doi.org/10.5281/zenodo.8384166>`_
 
 Quickstart
@@ -74,16 +78,21 @@ Requirements
 This revision was tested with the following requirements and dependencies
 (other versions may work):
 
-- `CPython <https://www.python.org>`_ 3.12.10, 3.13.16, 3.14.8, 3.15.0 64-bit
-- `Numpy <https://pypi.org/project/numpy>`_ 2.5.4
-- `Tifffile <https://pypi.org/project/tifffile/>`_ 2026.9.20
+- `CPython <https://www.python.org>`_ 3.12.10, 3.13.17, 3.14.11, 3.15.3 64-bit
+- `Numpy <https://pypi.org/project/numpy>`_ 2.6.0
+- `Tifffile <https://pypi.org/project/tifffile/>`_ 2027.1.1
 - `Matplotlib <https://pypi.org/project/matplotlib/>`_ 3.11.2
   (optional, for plotting)
-- `Click <https://pypi.python.org/pypi/click>`_ 8.5.0
+- `Click <https://pypi.python.org/pypi/click>`_ 8.5.1
   (optional, for command line apps)
 
 Revisions
 ---------
+
+2027.1.1
+
+- Add partial support for MRC2014.
+- Improve type annotations and documentation.
 
 2026.10.15
 
@@ -209,7 +218,7 @@ Convert the PIC file to a compressed TIFF file:
 
 from __future__ import annotations
 
-__version__ = '2026.10.15'
+__version__ = '2027.1.1'
 
 __all__ = [
     'FILE_EXTENSIONS',
@@ -345,9 +354,9 @@ class LfdFile:
         filename:
             Name of file to open.
         validate:
-            If True, filename must match :py:attr:`LfdFile._filepattern`.
+            ``filename`` must match :py:attr:`LfdFile._filepattern`.
         components:
-            If True, open all component files found.
+            Open all component files found.
         _offset:
             Initial position of file pointer.
         **kwargs:
@@ -368,6 +377,7 @@ class LfdFile:
 
     """
 
+    @override
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         if cls.__name__[:7] != 'LfdFile':
@@ -480,20 +490,23 @@ class LfdFile:
         the first class that can successfully open the file.
 
         Parameters:
-            filename: Name of file to open.
+            filename:
+                Name of file to open.
             registry:
-                Sequence of LfdFile subclasses to try. If ``None``,
-                use all registered subclasses.
+                Sequence of LfdFile subclasses to try.
+                If ``None``, use all registered subclasses.
             skip:
                 Set of LfdFile subclasses to skip when probing.
-                If ``None`` and *validate* is False, skip overly
+                If ``None`` and ``validate`` is ``False``, skip overly
                 generic formats.
             validate:
-                If True, filename must match the class's file pattern.
-            **kwargs: Arguments passed to the subclass constructor.
+                ``filename`` must match the class's file pattern.
+            **kwargs:
+                Arguments passed to subclass constructor.
 
         Raises:
-            LfdFileError: If no registered class can open *filename*.
+            LfdFileError:
+                If no registered class can open *filename*.
 
         Examples:
             >>> with LfdFile.open(DATA / 'flimfast.flif') as f:
@@ -532,6 +545,7 @@ class LfdFile:
         )
         raise LfdFileError(msg)
 
+    @override
     def __new__(
         cls,
         filename: os.PathLike[Any] | str,
@@ -664,11 +678,13 @@ class LfdFile:
             if self._fh is not None:
                 self._pos = self._fh.tell()
 
+    @override
     def __repr__(self) -> str:
         offset = f' @{self._offset}' if self._offset else ''
         filename = os.path.split(os.path.normcase(self.filename))[-1]
         return f'<{self.__class__.__name__} {filename!r}{offset}>'
 
+    @override
     def __str__(self) -> str:
         s = [repr(self)]
         if self.components:
@@ -714,7 +730,8 @@ class LfdFile:
         """Return data in file(s) as NumPy array.
 
         Parameters:
-            **kwargs: Arguments passed to :py:meth:`LfdFile._asarray`.
+            **kwargs:
+                Arguments passed to :py:meth:`LfdFile._asarray`.
 
         """
         if self.components:
@@ -756,7 +773,8 @@ class LfdFile:
         """Display data in matplotlib figure.
 
         Parameters:
-            **kwargs: Arguments passed to :py:meth:`LfdFile._plot`.
+            **kwargs:
+                Arguments passed to :py:meth:`LfdFile._plot`.
 
         """
         if self._noplot:
@@ -954,7 +972,7 @@ class LfdFileSequence(FileSequence):
             Name or open instance of ZIP file in which files are stored.
         sort:
             Function to sort file names if ``files`` is a pattern.
-            If False, disable sorting.
+            If ``False``, disable sorting.
 
     Examples:
         >>> ims = LfdFileSequence(
@@ -1035,7 +1053,8 @@ class RawPal(LfdFile):
     or 256x4 unsigned bytes in C or Fortran order, without any header.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with RawPal(DATA / 'rgb.pal') as f:
@@ -1065,9 +1084,10 @@ class RawPal(LfdFile):
 
         Parameters:
             order:
-                Determines whether the data is stored in C (row-major) or
-                Fortran (column-major) order. By default the order is
-                determined based on size and sum of differences.
+                Data is stored in C (row-major) or Fortran (column-major)
+                order.
+                By default, the order is determined based on size
+                and sum of differences.
 
         """
         self._seek()
@@ -1125,7 +1145,8 @@ class SimfcsVpl(LfdFile):
     palette in C order (256x3).
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsVpl(DATA / 'simfcs.vpl') as f:
@@ -1202,7 +1223,8 @@ class SimfcsVpp(LfdFile):
     256x4 values of unsigned bytes preceded by a 24-byte Pascal string.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsVpp(DATA / 'simfcs.vpp') as f:
@@ -1251,9 +1273,9 @@ class SimfcsVpp(LfdFile):
 
         Parameters:
             key:
-                The index or name of the palette to return.
+                Index or name of palette to return.
             rgba:
-                If True, return RGBA palette, else BGRA.
+                Return RGBA palette instead of BGRA.
 
         """
         self._seek()
@@ -1265,8 +1287,8 @@ class SimfcsVpp(LfdFile):
     ) -> NDArray[numpy.uint8]:
         """Return palette data uint8 array of shape (256, 4)."""
         assert self._fh is not None
-        if isinstance(key, int):
-            self.names[key]
+        if isinstance(key, int | numpy.integer):
+            self.names[int(key)]
         else:
             key = self.names.index(key)
         self._fh.seek(key * 1048 + 24)
@@ -1329,12 +1351,13 @@ class SimfcsJrn(LfdFile):
 
     SimFCS JRN files contain metadata for several measurements, stored as
     key, value pairs in an unstructured ASCII format. Records usually start
-    with lines of 80 '\*' characters. The files do not contain array data.
+    with lines of 80 ``'*'`` characters. The files do not contain array data.
 
     The metadata can be accessed as a list of dictionaries.
 
     Parameters:
-        lower: Convert keys to lower case.
+        lower:
+            Convert keys to lower case.
 
     Examples:
         >>> with SimfcsJrn(DATA / 'simfcs.jrn', lower=True) as f:
@@ -1558,8 +1581,7 @@ class SimfcsBin(LfdFile):
             Position in bytes of array data in file.
             Use to skip file header.
         validate_size:
-            If True, file size must exactly match offset, data shape and
-            dtype.
+            File size must exactly match offset, data shape and dtype.
 
     Examples:
         >>> with SimfcsBin(
@@ -1639,7 +1661,8 @@ class SimfcsBin(LfdFile):
         """Return data as array of specified shape and type.
 
         Parameters:
-            memmap: Return a read-only memory-map to the data array on disk.
+            memmap:
+                Return read-only memory-map to data array on disk.
 
         """
         self._seek()
@@ -1682,7 +1705,8 @@ class SimfcsInt(LfdFile):
     file name.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsInt(DATA / 'simfcs2036.int') as f:
@@ -1730,7 +1754,8 @@ class SimfcsIntPhsMod(LfdFile):
     The measurement extension and channel are often encoded in the file name.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsIntPhsMod(DATA / 'simfcs_1000.phs') as f:
@@ -1829,7 +1854,8 @@ class SimfcsFit(LfdFile):
         Velocity y
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsFit(DATA / 'simfcs.fit') as f:
@@ -1894,7 +1920,8 @@ class SimfcsFit(LfdFile):
         """Return fit parameters as NumPy array.
 
         Parameters:
-            size: Number of rows and columns of fit parameters array.
+            size:
+                Number of rows and columns of fit parameters array.
 
         """
         assert self._fh is not None
@@ -2040,7 +2067,8 @@ class SimfcsRef(LfdFile):
     Phase and modulation values may be NaN.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsRef(DATA / 'simfcs.ref') as f:
@@ -2127,7 +2155,8 @@ class SimfcsBh(LfdFile):
     images, for example, volume data.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with SimfcsBh(DATA / 'simfcs.b&h') as f:
@@ -2468,7 +2497,8 @@ def simfcsi64_write(
         filename:
             Name of file to write.
         data:
-            Data to write. Must be of shape (size, size) and type float32.
+            Data to write.
+            Must be of shape (size, size) and type float32.
 
     Examples:
         >>> data = numpy.arange(256 * 256).reshape((256, 256)).astype('f4')
@@ -2810,7 +2840,8 @@ class GlobalsLif(LfdFile):
     also used by ISS software.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with GlobalsLif(DATA / 'globals.lif') as f:
@@ -2854,6 +2885,7 @@ class GlobalsLif(LfdFile):
                 )
             )
 
+        @override
         def __str__(self) -> str:
             return format_dict(self)
 
@@ -2986,7 +3018,8 @@ class GlobalsAscii(LfdFile):
     Keys are lower case with spaces replaced by underscores.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with GlobalsAscii(DATA / 'FLOP.001') as f:
@@ -3113,7 +3146,8 @@ class VistaIfi(LfdFile):
     TCZYX order. Singleton leading dimensions are omitted.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> f = VistaIfi(DATA / 'vista.ifi')
@@ -3269,7 +3303,8 @@ class VistaIfli(LfdFile):
     Additional metadata may be stored in an associated XML file.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> f = VistaIfli(DATA / 'vista.ifli')
@@ -3478,7 +3513,8 @@ class VistaIfli(LfdFile):
         imaginary (s) parts of the phasor.
 
         Parameters:
-            memmap: If True, use ``numpy.memmap`` to read array.
+            memmap:
+                Use ``numpy.memmap`` to read array.
 
         """
         self._seek()
@@ -3562,18 +3598,19 @@ class VistaTdflim(LfdFile):
     element in the XML:
 
     - Version 1 (``<FileVersion>`` absent):
-      ``uint16``, dimension order ``TCYXH``.
+      uint16, dimension order TCYXH.
     - Version 2 (``<iVersionNumber>2</iVersionNumber>``):
-      ``uint32``, dimension order ``TCYX(H+2)``.
+      uint32, dimension order TCYX(H+2).
       The last dimension contains two trailing uint32 words per pixel
       (reserved zero word and a pre-computed float32 lifetime preview).
 
-    The returned array has shape ``(T, C, Y, X, H)``, where T is the number
+    The returned array has shape (T, C, Y, X, H), where T is the number
     of time series points, C is the channel count, Y and X are spatial
     dimensions, and H is the photon histogram bin count.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with VistaTdflim(DATA / 'version1.iss-tdflim') as f:
@@ -3814,7 +3851,7 @@ class VistaTdflim(LfdFile):
     def lifetime(self) -> NDArray[numpy.float32]:
         """Return lifetime image from version 2 file as NumPy array.
 
-        The returned array has shape ``(T, C, Y, X)`` and type float32.
+        The returned array has shape (T, C, Y, X) and type float32.
         The lifetime values are pre-computed by the ISS Vista acquisition
         software.
 
@@ -3883,7 +3920,8 @@ class FlimfastFlif(LfdFile):
     each preceded by a 64-byte record.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> f = FlimfastFlif(DATA / 'flimfast.flif')
@@ -4047,7 +4085,8 @@ class FlimageBin(LfdFile):
     Phase values are in degrees, modulation in percent.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with FlimageBin(DATA / 'flimage.int.bin') as f:
@@ -4132,7 +4171,8 @@ class FlieOut(LfdFile):
     No metadata are available.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with FlieOut(DATA / 'off_flie.out') as f:
@@ -4211,7 +4251,8 @@ class FliezI16(LfdFile):
     No metadata are available.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with FliezI16(DATA / 'fliez.i16') as f:
@@ -4259,7 +4300,8 @@ class FliezDb2(LfdFile):
     are available.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with FliezDb2(DATA / 'fliez.db2') as f:
@@ -4314,7 +4356,8 @@ class BioradPic(LfdFile):
     This implementation does not currently handle multi-file data.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with BioradPic(DATA / 'biorad.pic') as f:
@@ -4608,13 +4651,17 @@ class Ccp4Map(LfdFile):
 
     CCP4 MAP files contain 3D volume data. It is used by the Electron
     Microscopy Data Bank to store electron density maps.
+    MRC2014 headers and common data modes are supported, but some data modes
+    and axis reordering are not.
 
     - http://emdatabank.org/mapformat.html
     - https://www.ccp4.ac.uk/html/maplib.html
     - ftp://ftp.wwpdb.org/pub/emdb/doc/map_format/EMDB_mapFormat_v1.0.pdf
+    - https://www.ccpem.ac.uk/mrc-format/mrc2014/
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with Ccp4Map(DATA / 'ccp4.map') as f:
@@ -4627,7 +4674,19 @@ class Ccp4Map(LfdFile):
     """
 
     _filepattern = r'.*\.(map|ccp4)$'
-    _filesizemin = 1024 + 80
+    _filesizemin = 1025
+
+    origin: tuple[float, float, float]
+    """Origin of subvolume in real-space units or pixels."""
+
+    version: int
+    """MRC format version number."""
+
+    extended_header_type: bytes
+    """Type code of extended header."""
+
+    extended_header: bytes
+    """Raw extended header data."""
 
     start: tuple[int, int, int]
     """Position of first section, row, and column (voxel grid units)."""
@@ -4671,12 +4730,14 @@ class Ccp4Map(LfdFile):
     spacegoup: int
     """IUCr space group number (1-230)."""
 
+    # TODO: Add support for modes 3, 12, and 101
     _dtypes: ClassVar[dict[int, str]] = {
         0: 'i1',
         1: 'i2',
         2: 'f4',
         4: 'c8',
         5: 'i1',
+        6: 'u2',
     }
 
     @override
@@ -4695,6 +4756,15 @@ class Ccp4Map(LfdFile):
             warnings.warn(
                 f'Ccp4Map: unknown machine stamp: {machst!r}', stacklevel=2
             )
+        version = struct.unpack_from(byteorder + 'i', header, 108)[0]
+        if 20140 <= version < 100000:
+            self.extended_header_type = header[104:108].rstrip(b'\x00 ')
+            self.version = version
+            self.origin = struct.unpack_from(byteorder + '3f', header, 196)
+        else:
+            self.extended_header_type = b''
+            self.version = 0
+            self.origin = (0.0, 0.0, 0.0)
         try:
             (
                 nc,
@@ -4767,7 +4837,7 @@ class Ccp4Map(LfdFile):
         self.cell_length = z_length, y_length, x_length
         self.cell_angle = alpha, beta, gamma
         self.map_src = maps, mapr, mapc
-        if skew_matrix_flag != 0:
+        if skew_matrix_flag != 0 and self.version < 20140:
             self.skew_translation = numpy.array([T1, T2, T3], numpy.float64)
             self.skew_matrix = numpy.array(
                 [[S11, S12, S13], [S21, S22, S23], [S31, S32, S33]],
@@ -4783,11 +4853,16 @@ class Ccp4Map(LfdFile):
             ]
         else:
             self.labels = []
-        if nsymbt < 0 or nsymbt % 80:
+        if nsymbt < 0:
             msg = f'invalid symbol table size: {nsymbt}'
             raise LfdFileError(self, msg)
+        self.extended_header = self._fh.read(nsymbt)
+        if len(self.extended_header) != nsymbt:
+            msg = 'truncated extended header'
+            raise LfdFileError(self, msg)
         self.symboltable = [
-            stripnull(self._fh.read(80)) for _ in range(nsymbt // 80)
+            stripnull(self.extended_header[i : i + 80])
+            for i in range(0, nsymbt, 80)
         ]
         self.axes = 'ZYX'
 
@@ -4796,7 +4871,8 @@ class Ccp4Map(LfdFile):
         """Return volume data as NumPy array.
 
         Parameters:
-            memmap: If True, use ``numpy.memmap`` to read array.
+            memmap:
+                Use ``numpy.memmap`` to read array.
 
         """
         self._seek()
@@ -4808,6 +4884,7 @@ class Ccp4Map(LfdFile):
         assert self._fh is not None
         assert self.shape is not None
         assert self.dtype is not None
+        # TODO: Reorder returned data according to map_src
         if memmap:
             return numpy.memmap(  # type: ignore[no-any-return, call-overload]
                 self._fh,
@@ -4843,6 +4920,10 @@ def ccp4map_write(
     density: Sequence[float] | None = None,
     density_rms: int = 0,
     spacegroup: int = 1,
+    origin: Sequence[float] = (0.0, 0.0, 0.0),
+    version: int = 0,
+    extended_header_type: bytes = b'',
+    byteorder: Literal['<', '>'] | None = None,
     skew_matrix: ArrayLike | None = None,
     skew_translation: ArrayLike | None = None,
     symboltable: bytes = b'',
@@ -4856,9 +4937,12 @@ def ccp4map_write(
         data:
             Volume data to write.
         start, cell_interval, cell_length, cell_angle, map_src, density, \
-        density_rms, spacegroup, skew_matrix, skew_translation, \
-        symboltable, labels:
+        density_rms, spacegroup, origin, version, extended_header_type, \
+        byteorder, skew_matrix, skew_translation, symboltable, labels:
             See :py:class:`Ccp4Map`.
+
+    By default, write a legacy CCP4 header.
+    Set ``version`` to 20140 or later to write an MRC2014 header.
 
     Examples:
         >>> data = numpy.arange(1000000).reshape((100, 100, 100)).astype('f4')
@@ -4872,15 +4956,41 @@ def ccp4map_write(
     if data.ndim != 3:
         msg = f'{data.ndim=} != 3'
         raise ValueError(msg)
+    if byteorder is None:
+        byteorder = '<' if sys.byteorder == 'little' else '>'
+    elif byteorder not in {'<', '>'}:
+        msg = f'invalid {byteorder=!r}'  # type: ignore[unreachable]
+        raise ValueError(msg)
     try:
-        mode = {'i1': 0, 'i2': 1, 'f4': 2, 'c8': 4}[data.dtype.str[-2:]]
+        mode = {'i1': 0, 'i2': 1, 'f4': 2, 'c8': 4, 'u2': 6}[
+            data.dtype.str[-2:]
+        ]
     except KeyError as exc:
         msg = 'dtype not supported by MAP format'
         raise ValueError(msg) from exc
+    if version != 0 and not 20140 <= version < 100000:
+        msg = f'invalid {version=}'
+        raise ValueError(msg)
+    if mode == 6 and version == 0:
+        msg = 'mode 6 requires an MRC2014 version'
+        raise ValueError(msg)
+    if version == 0 and (extended_header_type or any(origin)):
+        msg = 'MRC2014 header fields require an MRC2014 version'
+        raise ValueError(msg)
+    if (
+        version >= 20140
+        and skew_matrix is not None
+        and skew_translation is not None
+    ):
+        msg = 'legacy skew fields are not available in MRC2014 headers'
+        raise ValueError(msg)
     if cell_interval is None:
         cell_interval = data.shape
     if cell_length is None:
         cell_length = data.shape  # ?
+    if len(origin) != 3:
+        msg = f'invalid {origin=!r}'
+        raise ValueError(msg)
     if density is None:
         density = numpy.min(data), numpy.max(data), numpy.mean(data)
     if skew_matrix is None or skew_translation is None:
@@ -4898,61 +5008,71 @@ def ccp4map_write(
     labels = [i[:79] for i in labels]
     labels.extend(b'' for _ in range(10 - nlabl))
 
-    header = struct.pack(
-        '3ii3i3i3f3f3i3fiii9f3f60x4s4sfi80s80s80s80s80s80s80s80s80s80s',
-        data.shape[2],
-        data.shape[1],
-        data.shape[0],
-        mode,
-        start[2],
-        start[1],
-        start[0],
-        cell_interval[2],
-        cell_interval[1],
-        cell_interval[0],
-        cell_length[2],
-        cell_length[1],
-        cell_length[0],
-        cell_angle[0],
-        cell_angle[1],
-        cell_angle[2],
-        map_src[2],
-        map_src[1],
-        map_src[0],
-        density[0],
-        density[1],
-        density[2],
-        spacegroup,
-        len(symboltable),
-        skew_matrix_flag,
-        S[0, 0],
-        S[0, 1],
-        S[0, 2],
-        S[1, 0],
-        S[1, 1],
-        S[1, 2],
-        S[2, 0],
-        S[2, 1],
-        S[2, 2],
-        T[0],
-        T[1],
-        T[2],
-        # extra,
-        b'MAP ',
-        {'little': b'DA\x00\x00', 'big': b'\x11\x11\x00\x00'}[sys.byteorder],
-        density_rms,
-        len(labels),
-        labels[0],
-        labels[1],
-        labels[2],
-        labels[3],
-        labels[4],
-        labels[5],
-        labels[6],
-        labels[7],
-        labels[8],
-        labels[9],
+    header = bytearray(
+        struct.pack(
+            byteorder + '3ii3i3i3f3f3i3fiii9f3f60x4s4sfi'
+            '80s80s80s80s80s80s80s80s80s80s',
+            data.shape[2],
+            data.shape[1],
+            data.shape[0],
+            mode,
+            start[2],
+            start[1],
+            start[0],
+            cell_interval[2],
+            cell_interval[1],
+            cell_interval[0],
+            cell_length[2],
+            cell_length[1],
+            cell_length[0],
+            cell_angle[0],
+            cell_angle[1],
+            cell_angle[2],
+            map_src[2],
+            map_src[1],
+            map_src[0],
+            density[0],
+            density[1],
+            density[2],
+            spacegroup,
+            len(symboltable),
+            skew_matrix_flag,
+            S[0, 0],
+            S[0, 1],
+            S[0, 2],
+            S[1, 0],
+            S[1, 1],
+            S[1, 2],
+            S[2, 0],
+            S[2, 1],
+            S[2, 2],
+            T[0],
+            T[1],
+            T[2],
+            # extra,
+            b'MAP ',
+            {'<': b'DA\x00\x00', '>': b'\x11\x11\x00\x00'}[byteorder],
+            density_rms,
+            len(labels),
+            labels[0],
+            labels[1],
+            labels[2],
+            labels[3],
+            labels[4],
+            labels[5],
+            labels[6],
+            labels[7],
+            labels[8],
+            labels[9],
+        )
     )
+    if version >= 20140:
+        struct.pack_into(
+            byteorder + '4s', header, 104, extended_header_type[:4]
+        )
+        struct.pack_into(byteorder + 'i', header, 108, version)
+        struct.pack_into(byteorder + '3f', header, 196, *origin)
+    data = data.astype(data.dtype.newbyteorder(byteorder), copy=False)
     with open(filename, 'wb') as fh:
         fh.write(header)
         fh.write(symboltable)
@@ -4969,7 +5089,8 @@ class Vaa3dRaw(LfdFile):
     and shape.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to read.
 
     Examples:
         >>> with Vaa3dRaw(DATA / 'vaa3d.v3draw') as f:
@@ -5052,13 +5173,14 @@ def vaa3draw_write(
         filename:
             Name of file to write.
         data:
-            Data to write. Must be of type uint8, uint16, or float32 with
+            Data to write.
+            Must be of type uint8, uint16, or float32 with
             up to 5 dimensions ordered 'TCZYX'.
             Time points are stored in separate files.
         byteorder:
             Byte order of data in file.
         twobytes:
-            If True, store data shape as int16, else uint32 (default).
+            Store data shape as int16 if ``True``, else uint32 (default).
 
     Examples:
         >>> data = (
@@ -5082,7 +5204,7 @@ def vaa3draw_write(
     if byteorder is None:
         byteorder = '<' if sys.byteorder == 'little' else '>'
     elif byteorder not in {'>', '<'}:
-        msg = f'invalid {byteorder=!r}'
+        msg = f'invalid {byteorder=!r}'  # type: ignore[unreachable]
         raise ValueError(msg)
     assert byteorder is not None  # for mypy
     itemsize = {'B': 1, 'H': 2, 'f': 4}[data.dtype.char]
@@ -5113,7 +5235,8 @@ class VoxxMap(LfdFile):
     whitespace separated integers (0..255) in an ASCII file.
 
     Parameters:
-        filename: Name of file to open.
+        filename:
+            Name of file to open.
 
     Examples:
         >>> with VoxxMap(DATA / 'voxx.map') as f:
@@ -5186,7 +5309,8 @@ def voxxmap_write(
         filename:
             Name of file to write.
         data:
-            Data to write. Must be of shape (256, 4) and type uint8.
+            Data to write.
+            Must be of shape (256, 4) and type uint8.
 
     Examples:
         >>> data = numpy.repeat(numpy.arange(256, dtype='uint8'), 4).reshape(
@@ -5222,7 +5346,7 @@ def convert2tiff(
             Print conversion status.
         skip:
             File types not to use for conversion.
-            The default is SimfcsBin, SimfcsRaw, SimfcsCyl, FliezI16.
+            Defaults to SimfcsBin, SimfcsRaw, SimfcsCyl, FliezI16.
 
     Examples:
         >>> convert2tiff(DATA / 'flimfast.flif', verbose=False)
@@ -5242,7 +5366,7 @@ def convert2tiff(
             sys.stdout.flush()
         for cls in registry:
             try:
-                with cls(file, validate=True) as fh:  # typing: ignore
+                with cls(file, validate=True) as fh:
                     fh.totiff(**kwargs)
                 if verbose:
                     print(cls.__name__)
@@ -5317,7 +5441,7 @@ def determine_shape(
         size:
             Size of array data in bytes.
         validate:
-            If True, 'size' must exactly match 'shape' and 'dtype'.
+            ``size`` must exactly match ``shape`` and ``dtype``.
 
     Examples:
         >>> determine_shape((-1, 2, 2), 'uint16', 16)
@@ -5420,18 +5544,13 @@ def bytes2str(
         return b.decode('cp1252', errors)
 
 
-def nullfunc(*args: Any, **kwargs: Any) -> None:
-    """Null function."""
-    del args, kwargs
-
-
 def logger() -> logging.Logger:
     """Return logger for lfdfiles module."""
     return logging.getLogger('lfdfiles')
 
 
 def main() -> None:
-    """Command line usage main function."""
+    """Run command line interface."""
     import click
 
     @click.group()
@@ -5478,7 +5597,7 @@ def main() -> None:
                 title='Select LFD file(s)', filetypes=[('All files', '*')]
             )
         if files:
-            if isinstance(files, (list, tuple)):
+            if isinstance(files, tuple | list):
                 files = files[0]
             with LfdFile(files) as fh:
                 print(fh)
