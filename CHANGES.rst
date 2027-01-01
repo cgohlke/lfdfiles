@@ -1,5 +1,13 @@
+..
+  This file is updated by setup.py. Do not edit.
+
 Revisions
 =========
+
+2027.1.1
+
+- Add partial support for MRC2014.
+- Improve type annotations and documentation.
 
 2026.10.15
 
